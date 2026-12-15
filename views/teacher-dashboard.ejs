@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>教师面板 - 学生选课管理系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Microsoft YaHei', sans-serif;
+        }
+        body {
+            background-color: #f5f7fa;
+            padding: 20px;
+            color: #333;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+        }
+        tr:hover {
+            background: #f9f9f9;
+        }
+        .btn {
+            background: #1a73e8;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.3s;
+            font-size: 14px;
+            min-width: 80px;
+        }
+        .btn:hover {
+            background: #0d62d0;
+        }
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            background: #6c757d;
+        }
+        .btn-danger {
+            background: #dc3545;
+        }
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 20px;
+            border-radius: 4px;
+            color: white;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        .notification.success {
+            background: #28a745;
+        }
+        .notification.error {
+            background: #dc3545;
+        }
+        .notification.info {
+            background: #17a2b8;
+        }
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 8px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>欢迎您，<%= teacher.name %> 老师</h1>
+        <div>
+            <a href="/personal-info" class="btn"><i class="fas fa-user"></i> 个人信息</a>
+            <a href="/logout" class="btn" style="background: #6c757d;"><i class="fas fa-sign-out-alt"></i> 退出</a>
+        </div>
+    </div>
+    
+    <div class="card">
+        <h2>您的课程列表</h2>
+        <% if (courses && courses.length > 0) { %>
+        <table>
+            <thead>
+                <tr>
+                    <th>课程名称</th>
+                    <th>学分</th>
+                    <th>时间</th>
+                    <th>地点</th>
+                    <th>已选人数</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% courses.forEach(course => { %>
+                <tr data-course-id="<%= course.id %>">
+                    <td><%= course.name %></td>
+                    <td><%= course.credits %></td>
+                    <td><%= course.schedule || '未设置' %></td>
+                    <td><%= course.location || '未设置' %></td>
+                    <td><%= course.current_enrollment %>/<%= course.capacity %></td>
+                    <td>
+                        <% if (course.is_open) { %>
+                            <span style="color: green; font-weight: 500;">开放中</span>
+                        <% } else { %>
+                            <span style="color: red; font-weight: 500;">已关闭</span>
+                        <% } %>
+                    </td>
+                    <td>
+                        <div class="action-buttons">
+                            <% if (course.is_open) { %>
+                                <button class="btn btn-danger toggle-course-btn" 
+                                        data-course-id="<%= course.id %>"
+                                        data-action="close">
+                                    关闭
+                                </button>
+                            <% } else { %>
+                                <button class="btn toggle-course-btn"
+                                        data-course-id="<%= course.id %>"
+                                        data-action="open">
+                                    开放
+                                </button>
+                            <% } %>
+                            <button class="btn" style="background: #6c757d;"
+                                    onclick="viewCourseDetails('<%= course.id %>')">
+                                详情
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                <% }) %>
+            </tbody>
+        </table>
+        <% } else { %>
+            <p style="text-align: center; color: #666; padding: 20px;">暂无课程分配</p>
+        <% } %>
+    </div>
+
+    <!-- Notifications -->
+    <div class="notification success" id="success-notify">操作成功！</div>
+    <div class="notification error" id="error-notify">操作失败，请重试。</div>
+    <div class="notification info" id="info-notify">正在处理...</div>
+
+    <script>
+        // 全局状态管理
+        const state = {
+            isProcessing: false,
+            processingCourseId: null
+        };
+
+        // 事件委托处理按钮点击
+        document.addEventListener('DOMContentLoaded', function() {
+            document.addEventListener('click', function(e) {
+                // 处理课程开关按钮
+                if (e.target.classList.contains('toggle-course-btn')) {
+                    const courseId = e.target.dataset.courseId;
+                    const action = e.target.dataset.action; // 'open' 或 'close'
+                    const wantOpen = action === 'open';
+                    
+                    toggleCourse(courseId, wantOpen, e.target);
+                }
+            });
+        });
+
+        // 查看课程详情
+        function viewCourseDetails(courseId) {
+            // 这里可以添加查看课程详情的逻辑
+            // 例如：window.location.href = `/course-details/${courseId}`;
+            showNotification('info', '查看课程详情功能待实现');
+        }
+
+        // 主要功能：切换课程状态
+        async function toggleCourse(courseId, wantOpen, buttonElement) {
+            // 防止重复点击
+            if (state.isProcessing && state.processingCourseId === courseId) {
+                return;
+            }
+            
+            const action = wantOpen ? '开放' : '关闭';
+            if (!confirm(`确定要${action}这门课程吗？`)) return;
+
+            // 设置处理状态
+            state.isProcessing = true;
+            state.processingCourseId = courseId;
+            
+            // 禁用相关按钮并显示加载状态
+            const buttons = document.querySelectorAll(`button[data-course-id="${courseId}"]`);
+            buttons.forEach(btn => {
+                btn.disabled = true;
+                if (btn === buttonElement) {
+                    btn.innerHTML = `<span class="loading"></span>处理中...`;
+                }
+            });
+
+            // 显示处理中的通知
+            showNotification('info', `${action}课程中，请稍候...`);
+
+            try {
+                // 发送请求到服务器
+                const response = await fetch('/toggle-course', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'X-CSRF-Token': '<%= csrfToken || "" %>'
+                    },
+                    body: JSON.stringify({ 
+                        courseId: courseId,
+                        action: action
+                    })
+                });
+
+                const result = await response.json();
+                
+                if (result.success) {
+                    // 显示成功消息
+                    showNotification('success', `课程已成功${action}！`);
+                    
+                    // 1.5秒后刷新页面
+                    setTimeout(() => {
+                        location.reload();
+                    }, 1500);
+                } else {
+                    // 显示错误消息
+                    showNotification('error', result.message || `${action}课程失败，请重试。`);
+                    
+                    // 恢复按钮状态
+                    resetButtonState(courseId, buttonElement, action);
+                }
+            } catch (error) {
+                console.error('请求失败:', error);
+                showNotification('error', '网络错误，请检查连接后重试。');
+                
+                // 恢复按钮状态
+                resetButtonState(courseId, buttonElement, action);
+            } finally {
+                // 重置处理状态
+                setTimeout(() => {
+                    state.isProcessing = false;
+                    state.processingCourseId = null;
+                }, 1000);
+            }
+        }
+
+        // 恢复按钮状态
+        function resetButtonState(courseId, buttonElement, action) {
+            const buttons = document.querySelectorAll(`button[data-course-id="${courseId}"]`);
+            buttons.forEach(btn => {
+                btn.disabled = false;
+                if (btn === buttonElement) {
+                    btn.textContent = action === '开放' ? '开放' : '关闭';
+                }
+            });
+        }
+
+        // 显示通知
+        function showNotification(type, message) {
+            // 隐藏所有通知
+            document.querySelectorAll('.notification').forEach(notify => {
+                notify.style.display = 'none';
+            });
+            
+            // 显示指定类型的通知
+            const element = document.getElementById(`${type}-notify`);
+            if (element) {
+                element.textContent = message;
+                element.style.display = 'block';
+                
+                // 自动隐藏（info类型不自动隐藏）
+                if (type !== 'info') {
+                    setTimeout(() => {
+                        element.style.display = 'none';
+                    }, 3000);
+                }
+            }
+        }
+
+        // 页面加载后隐藏所有通知
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.notification').forEach(notify => {
+                notify.style.display = 'none';
+            });
+        });
+
+        // 添加键盘快捷键支持
+        document.addEventListener('keydown', function(e) {
+            // ESC键隐藏所有通知
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.notification').forEach(notify => {
+                    notify.style.display = 'none';
+                });
+            }
+        });
+    </script>
+</body>
+</html>

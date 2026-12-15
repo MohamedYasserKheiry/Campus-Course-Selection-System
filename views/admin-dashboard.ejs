@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生选课管理系统 - 管理员</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Microsoft YaHei', sans-serif; }
+        body { display: flex; flex-direction: column; height: 100vh; background-color: #f5f7fa; color: #333; }
+        .header { background: #1a222c; color: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .logo { font-weight: bold; font-size: 18px; }
+        .user-info { display: flex; align-items: center; }
+        .user-menu { position: relative; cursor: pointer; }
+        .user-menu-content { display: none; position: absolute; right: 0; top: 100%; background: white; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-radius: 5px; z-index: 100; width: 150px; }
+        .user-menu-content a { display: block; padding: 10px 15px; color: #333; text-decoration: none; }
+        .user-menu-content a:hover { background: #f0f0f0; }
+        .user-menu:hover .user-menu-content { display: block; }
+        .main-content { display: flex; flex: 1; overflow: hidden; }
+        .sidebar { width: 250px; background: #1a222c; color: white; height: 100%; overflow-y: auto; }
+        .sidebar-menu { list-style: none; padding: 20px 0; }
+        .sidebar-menu li { padding: 12px 20px; cursor: pointer; transition: background 0.3s; display: flex; align-items: center; }
+        .sidebar-menu li:hover { background: #25303e; }
+        .sidebar-menu li.active { background: #151e29; border-left: 4px solid #1a73e8; }
+        .sidebar-menu li i { margin-right: 10px; }
+        .content { flex: 1; padding: 20px; overflow-y: auto; }
+        .page-title { font-size: 20px; margin-bottom: 20px; display: flex; align-items: center; }
+        .page-title i { margin-right: 10px; color: #1a73e8; }
+        .card { background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); padding: 20px; margin-bottom: 20px; }
+        .table-header { display: flex; justify-content: space-between; margin-bottom: 15px; }
+        .btn { background: #1a73e8; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; transition: background 0.3s; }
+        .btn:hover { background: #0d62d0; }
+        .btn-danger { background: #dc3545; }
+        .btn-danger:hover { background: #c82333; }
+        .search-box { padding: 8px 15px; border: 1px solid #ddd; border-radius: 4px; width: 200px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: #f8f9fa; font-weight: 600; }
+        tr:hover { background: #f8f9fa; }
+        .operation { display: flex; gap: 5px; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-content { background: white; width: 500px; max-width: 90%; border-radius: 8px; overflow: hidden; }
+        .modal-header { padding: 15px 20px; background: #1a222c; color: white; display: flex; justify-content: space-between; align-items: center; }
+        .modal-close { background: none; border: none; color: white; font-size: 20px; cursor: pointer; }
+        .modal-body { padding: 20px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 500; }
+        .form-group input, .form-group select, .form-group radio { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; }
+        .modal-footer { padding: 15px 20px; background: #f8f9fa; display: flex; justify-content: flex-end; gap: 10px; }
+        .notification { position: fixed; top: 20px; right: 20px; padding: 15px 25px; border-radius: 4px; color: white; z-index: 1000; box-shadow: 0 2px 10px rgba(0,0,0,0.1); display: none; }
+        .notification.success { background: #28a745; }
+        .notification.error { background: #dc3545; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">学生选课管理系统</div>
+        <div class="user-info">
+            <div class="user-name">欢迎, <%= user.username %></div>
+            <div class="user-menu">
+                <i class="fas fa-user-circle"></i>
+                <div class="user-menu-content">
+                    <a href="/personal-info"><i class="fas fa-user"></i> 个人信息</a>
+                    <a href="/logout"><i class="fas fa-sign-out-alt"></i> 退出登录</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="main-content">
+        <div class="sidebar">
+            <ul class="sidebar-menu">
+                <li class="active" data-tab="admin-info"><i class="fas fa-users"></i> 管理员信息</li>
+                <li data-tab="student-info"><i class="fas fa-user-graduate"></i> 学生信息</li>
+                <li data-tab="teacher-info"><i class="fas fa-chalkboard-teacher"></i> 教师信息</li>
+                <li data-tab="course-info"><i class="fas fa-book-open"></i> 课程信息</li>
+                <li><i class="fas fa-user"></i> 个人信息</li>
+                <li><i class="fas fa-sign-out-alt"></i> 退出登录</li>
+            </ul>
+        </div>
+        
+        <div class="content">
+            <% if (locals.success) { %>
+                <div class="notification success" style="display:block;"><%= success %></div>
+            <% } %>
+            <% if (locals.error) { %>
+                <div class="notification error" style="display:block;"><%= error %></div>
+            <% } %>
+            
+            <!-- Admin Tab -->
+            <div id="admin-info" class="tab-content active">
+                <div class="page-title"><i class="fas fa-users"></i> 管理员信息</div>
+                <div class="card">
+                    <div class="table-header">
+                        <button class="btn" id="add-admin-btn"><i class="fas fa-plus"></i> 新增</button>
+                        <input type="text" class="search-box" placeholder="搜索" id="admin-search">
+                    </div>
+                    <table>
+                        <thead><tr><th>姓名</th><th>性别</th><th>年龄</th><th>电话</th><th>操作</th></tr></thead>
+                        <tbody id="admin-table-body">
+                            <% (admins || []).forEach(admin => { %>
+                            <tr>
+                                <td><%= admin.name %></td>
+                                <td><%= admin.gender === 'Male' ? '男' : '女' %></td>
+                                <td><%= admin.age %></td>
+                                <td><%= admin.phone %></td>
+                                <td>
+                                    <div class="operation">
+                                        <button class="btn edit-admin-btn" data-id="<%= admin.id %>">编辑</button>
+                                        <button class="btn btn-danger delete-admin-btn" data-id="<%= admin.id %>">删除</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <% }) %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Student Tab -->
+            <div id="student-info" class="tab-content">
+                <div class="page-title"><i class="fas fa-user-graduate"></i> 学生信息</div>
+                <div class="card">
+                    <div class="table-header">
+                        <button class="btn" id="add-student-btn"><i class="fas fa-plus"></i> 新增学生</button>
+                        <input type="text" class="search-box" placeholder="搜索" id="student-search">
+                    </div>
+                    <table>
+                        <thead><tr><th>姓名</th><th>性别</th><th>年龄</th><th>学号</th><th>电话</th><th>专业</th><th>操作</th></tr></thead>
+                        <tbody id="student-table-body">
+                            <% (students || []).forEach(student => { %>
+                            <tr>
+                                <td><%= student.name %></td>
+                                <td><%= student.gender === 'Male' ? '男' : '女' %></td>
+                                <td><%= student.age %></td>
+                                <td><%= student.student_id %></td>
+                                <td><%= student.phone %></td>
+                                <td><%= student.department_name || '未分配' %></td>
+                                <td>
+                                    <div class="operation">
+                                        <button class="btn edit-student-btn" data-id="<%= student.id %>" data-student-id="<%= student.student_id %>" data-total-credits="<%= student.total_credits || 0 %>">编辑</button>
+                                        <button class="btn btn-danger delete-student-btn" data-id="<%= student.id %>">删除</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <% }) %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Teacher Tab -->
+            <div id="teacher-info" class="tab-content">
+                <div class="page-title"><i class="fas fa-chalkboard-teacher"></i> 教师信息</div>
+                <div class="card">
+                    <div class="table-header">
+                        <button class="btn" id="add-teacher-btn"><i class="fas fa-plus"></i> 新增教师</button>
+                        <input type="text" class="search-box" placeholder="搜索" id="teacher-search">
+                    </div>
+                    <table>
+                        <thead><tr><th>姓名</th><th>性别</th><th>年龄</th><th>职称</th><th>专业</th><th>操作</th></tr></thead>
+                        <tbody id="teacher-table-body">
+                            <% (teachers || []).forEach(teacher => { %>
+                            <tr>
+                                <td><%= teacher.name %></td>
+                                <td><%= teacher.gender === 'Male' ? '男' : '女' %></td>
+                                <td><%= teacher.age %></td>
+                                <td><%= teacher.title || '未设置' %></td>
+                                <td><%= teacher.department_name || '未分配' %></td>
+                                <td>
+                                    <div class="operation">
+                                        <button class="btn edit-teacher-btn" data-id="<%= teacher.id %>">编辑</button>
+                                        <button class="btn btn-danger delete-teacher-btn" data-id="<%= teacher.id %>">删除</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <% }) %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Course Tab -->
+            <div id="course-info" class="tab-content">
+                <div class="page-title"><i class="fas fa-book-open"></i> 课程信息</div>
+                <div class="card">
+                    <table>
+                        <thead><tr><th>课程</th><th>学分</th><th>教师</th><th>专业</th><th>已选</th></tr></thead>
+                        <tbody>
+                            <% (courses || []).forEach(course => { %>
+                            <tr>
+                                <td><%= course.name %></td>
+                                <td><%= course.credits %></td>
+                                <td><%= course.teacher_name %></td>
+                                <td><%= course.department_name %></td>
+                                <td><%= course.current_enrollment %></td>
+                            </tr>
+                            <% }) %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Add Admin Modal -->
+    <div class="modal" id="add-admin-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>新增管理员</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="add-admin-form">
+                    <div class="form-group">
+                        <label>姓名</label>
+                        <input type="text" id="admin-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>性别</label>
+                        <div>
+                            <input type="radio" id="admin-male" name="gender" value="Male" required>
+                            <label for="admin-male">男</label>
+                            <input type="radio" id="admin-female" name="gender" value="Female">
+                            <label for="admin-female">女</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>年龄</label>
+                        <input type="number" id="admin-age" required>
+                    </div>
+                    <div class="form-group">
+                        <label>电话</label>
+                        <input type="tel" id="admin-phone" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" onclick="closeModal('add-admin-modal')">取消</button>
+                <button type="submit" form="add-admin-form" class="btn" id="save-admin-btn">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Edit Admin Modal -->
+    <div class="modal" id="edit-admin-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>编辑管理员</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="edit-admin-form">
+                    <input type="hidden" id="edit-admin-id">
+                    <div class="form-group">
+                        <label>姓名</label>
+                        <input type="text" id="edit-admin-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>性别</label>
+                        <div>
+                            <input type="radio" id="edit-admin-male" name="edit-admin-gender" value="Male" required>
+                            <label for="edit-admin-male">男</label>
+                            <input type="radio" id="edit-admin-female" name="edit-admin-gender" value="Female">
+                            <label for="edit-admin-female">女</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>年龄</label>
+                        <input type="number" id="edit-admin-age" required>
+                    </div>
+                    <div class="form-group">
+                        <label>电话</label>
+                        <input type="tel" id="edit-admin-phone" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" onclick="closeModal('edit-admin-modal')">取消</button>
+                <button type="submit" form="edit-admin-form" class="btn" id="save-edit-admin-btn">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Add Student Modal -->
+    <div class="modal" id="add-student-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>新增学生</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="add-student-form">
+                    <div class="form-group">
+                        <label>姓名</label>
+                        <input type="text" id="student-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>性别</label>
+                        <div>
+                            <input type="radio" id="student-male" name="gender" value="Male" required>
+                            <label for="student-male">男</label>
+                            <input type="radio" id="student-female" name="gender" value="Female">
+                            <label for="student-female">女</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>年龄</label>
+                        <input type="number" id="student-age" required>
+                    </div>
+                    <div class="form-group">
+                        <label>电话</label>
+                        <input type="tel" id="student-phone" required>
+                    </div>
+                    <div class="form-group">
+                        <label>学号（登录名）</label>
+                        <input type="text" id="student-id" required>
+                    </div>
+                    <div class="form-group">
+                        <label>专业</label>
+                        <select id="student-department" required>
+                            <% (departments || []).forEach(dept => { %>
+                                <option value="<%= dept.id %>"><%= dept.name %></option>
+                            <% }) %>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" onclick="closeModal('add-student-modal')">取消</button>
+                <button type="submit" form="add-student-form" class="btn" id="save-student-btn">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Edit Student Modal -->
+    <div class="modal" id="edit-student-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>编辑学生</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="edit-student-form">
+                    <input type="hidden" id="edit-student-id">
+                    <div class="form-group">
+                        <label>姓名</label>
+                        <input type="text" id="edit-student-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>性别</label>
+                        <div>
+                            <input type="radio" id="edit-student-male" name="edit-student-gender" value="Male" required>
+                            <label for="edit-student-male">男</label>
+                            <input type="radio" id="edit-student-female" name="edit-student-gender" value="Female">
+                            <label for="edit-student-female">女</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>年龄</label>
+                        <input type="number" id="edit-student-age" required>
+                    </div>
+                    <div class="form-group">
+                        <label>电话</label>
+                        <input type="tel" id="edit-student-phone" required>
+                    </div>
+                    <div class="form-group">
+                        <label>学号</label>
+                        <input type="text" id="edit-student-id-field" required>
+                    </div>
+                    <div class="form-group">
+                        <label>总学分</label>
+                        <input type="number" id="edit-student-credits" required>
+                    </div>
+                    <div class="form-group">
+                        <label>专业</label>
+                        <select id="edit-student-department" required>
+                            <% (departments || []).forEach(dept => { %>
+                                <option value="<%= dept.id %>"><%= dept.name %></option>
+                            <% }) %>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" onclick="closeModal('edit-student-modal')">取消</button>
+                <button type="submit" form="edit-student-form" class="btn" id="save-edit-student-btn">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Add Teacher Modal -->
+    <div class="modal" id="add-teacher-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>新增教师</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="add-teacher-form">
+                    <div class="form-group">
+                        <label>姓名</label>
+                        <input type="text" id="teacher-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>性别</label>
+                        <div>
+                            <input type="radio" id="teacher-male" name="gender" value="Male" required>
+                            <label for="teacher-male">男</label>
+                            <input type="radio" id="teacher-female" name="gender" value="Female">
+                            <label for="teacher-female">女</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>年龄</label>
+                        <input type="number" id="teacher-age" required>
+                    </div>
+                    <div class="form-group">
+                        <label>电话</label>
+                        <input type="tel" id="teacher-phone">
+                    </div>
+                    <div class="form-group">
+                        <label>登录用户名</label>
+                        <input type="text" id="teacher-username" required placeholder="用于登录">
+                    </div>
+                    <div class="form-group">
+                        <label>职称</label>
+                        <input type="text" id="teacher-title" placeholder="如：教授">
+                    </div>
+                    <div class="form-group">
+                        <label>专业</label>
+                        <select id="teacher-department" required>
+                            <% (departments || []).forEach(dept => { %>
+                                <option value="<%= dept.id %>"><%= dept.name %></option>
+                            <% }) %>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" onclick="closeModal('add-teacher-modal')">取消</button>
+                <button type="submit" form="add-teacher-form" class="btn" id="save-teacher-btn">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Edit Teacher Modal -->
+    <div class="modal" id="edit-teacher-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>编辑教师</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="edit-teacher-form">
+                    <input type="hidden" id="edit-teacher-id">
+                    <div class="form-group">
+                        <label>姓名</label>
+                        <input type="text" id="edit-teacher-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>性别</label>
+                        <div>
+                            <input type="radio" id="edit-teacher-male" name="edit-teacher-gender" value="Male" required>
+                            <label for="edit-teacher-male">男</label>
+                            <input type="radio" id="edit-teacher-female" name="edit-teacher-gender" value="Female">
+                            <label for="edit-teacher-female">女</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>年龄</label>
+                        <input type="number" id="edit-teacher-age" required>
+                    </div>
+                    <div class="form-group">
+                        <label>电话</label>
+                        <input type="tel" id="edit-teacher-phone">
+                    </div>
+                    <div class="form-group">
+                        <label>职称</label>
+                        <input type="text" id="edit-teacher-title" placeholder="如：教授">
+                    </div>
+                    <div class="form-group">
+                        <label>专业</label>
+                        <select id="edit-teacher-department" required>
+                            <% (departments || []).forEach(dept => { %>
+                                <option value="<%= dept.id %>"><%= dept.name %></option>
+                            <% }) %>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" onclick="closeModal('edit-teacher-modal')">取消</button>
+                <button type="submit" form="edit-teacher-form" class="btn" id="save-edit-teacher-btn">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Utility
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+        
+        // Tab switching
+        document.querySelectorAll('.sidebar-menu li').forEach(item => {
+            item.addEventListener('click', function() {
+                document.querySelectorAll('.sidebar-menu li').forEach(i => i.classList.remove('active'));
+                this.classList.add('active');
+                document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+                const tabId = this.getAttribute('data-tab');
+                if (tabId) document.getElementById(tabId).classList.add('active');
+            });
+        });
+        
+        // Open modals
+        document.getElementById('add-admin-btn').addEventListener('click', () => {
+            document.getElementById('add-admin-modal').style.display = 'flex';
+        });
+        document.getElementById('add-student-btn').addEventListener('click', () => {
+            document.getElementById('add-student-modal').style.display = 'flex';
+        });
+        document.getElementById('add-teacher-btn').addEventListener('click', () => {
+            document.getElementById('add-teacher-modal').style.display = 'flex';
+        });
+        
+        // Close modals
+        document.querySelectorAll('.modal-close').forEach(btn => {
+            btn.addEventListener('click', function() {
+                this.closest('.modal').style.display = 'none';
+            });
+        });
+        
+        // Search functionality
+        document.getElementById('admin-search')?.addEventListener('input', function(e) {
+            const searchText = e.target.value.toLowerCase();
+            const rows = document.querySelectorAll('#admin-table-body tr');
+            
+            rows.forEach(row => {
+                const cells = row.querySelectorAll('td');
+                let match = false;
+                
+                cells.forEach(cell => {
+                    if (cell.textContent.toLowerCase().includes(searchText)) {
+                        match = true;
+                    }
+                });
+                
+                row.style.display = match ? '' : 'none';
+            });
+        });
+        
+        document.getElementById('student-search')?.addEventListener('input', function(e) {
+            const searchText = e.target.value.toLowerCase();
+            const rows = document.querySelectorAll('#student-table-body tr');
+            
+            rows.forEach(row => {
+                const cells = row.querySelectorAll('td');
+                let match = false;
+                
+                cells.forEach(cell => {
+                    if (cell.textContent.toLowerCase().includes(searchText)) {
+                        match = true;
+                    }
+                });
+                
+                row.style.display = match ? '' : 'none';
+            });
+        });
+        
+        document.getElementById('teacher-search')?.addEventListener('input', function(e) {
+            const searchText = e.target.value.toLowerCase();
+            const rows = document.querySelectorAll('#teacher-table-body tr');
+            
+            rows.forEach(row => {
+                const cells = row.querySelectorAll('td');
+                let match = false;
+                
+                cells.forEach(cell => {
+                    if (cell.textContent.toLowerCase().includes(searchText)) {
+                        match = true;
+                    }
+                });
+                
+                row.style.display = match ? '' : 'none';
+            });
+        });
+        
+        // ===== ADMIN EDIT/DELETE =====
+        
+        // Edit admin - fill modal with data
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('edit-admin-btn')) {
+                const row = e.target.closest('tr');
+                const id = e.target.dataset.id;
+                const name = row.cells[0].textContent;
+                const gender = row.cells[1].textContent === '男' ? 'Male' : 'Female';
+                const age = row.cells[2].textContent;
+                const phone = row.cells[3].textContent;
+                
+                // Fill modal
+                document.getElementById('edit-admin-id').value = id;
+                document.getElementById('edit-admin-name').value = name;
+                document.getElementById('edit-admin-age').value = age;
+                document.getElementById('edit-admin-phone').value = phone;
+                
+                // Set gender radio
+                if (gender === 'Male') {
+                    document.getElementById('edit-admin-male').checked = true;
+                } else {
+                    document.getElementById('edit-admin-female').checked = true;
+                }
+                
+                // Show modal
+                document.getElementById('edit-admin-modal').style.display = 'flex';
+            }
+        });
+        
+        // Save edited admin
+        document.getElementById('save-edit-admin-btn').addEventListener('click', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('edit-admin-id').value;
+            const name = document.getElementById('edit-admin-name').value;
+            const gender = document.querySelector('input[name="edit-admin-gender"]:checked').value;
+            const age = document.getElementById('edit-admin-age').value;
+            const phone = document.getElementById('edit-admin-phone').value;
+            
+            try {
+                const res = await fetch('/update-admin', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id, name, gender, age, phone })
+                });
+                const result = await res.json();
+                
+                if (result.success) {
+                    alert('管理员更新成功！');
+                    
+                    // Update table row
+                    const row = document.querySelector(`.edit-admin-btn[data-id="${id}"]`).closest('tr');
+                    row.cells[0].textContent = name;
+                    row.cells[1].textContent = gender === 'Male' ? '男' : '女';
+                    row.cells[2].textContent = age;
+                    row.cells[3].textContent = phone;
+                    
+                    // Close modal
+                    closeModal('edit-admin-modal');
+                } else {
+                    alert('更新失败: ' + result.message);
+                }
+            } catch (err) {
+                alert('网络错误: ' + err.message);
+            }
+        });
+        
+        // Delete admin
+        document.querySelectorAll('.delete-admin-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                if (!confirm('确定删除？')) return;
+                const id = btn.dataset.id;
+                try {
+                    const res = await fetch('/delete-admin', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ id })
+                    });
+                    const result = await res.json();
+                    if (result.success) {
+                        alert('删除成功！');
+                        btn.closest('tr').remove();
+                    } else {
+                        alert('删除失败: ' + result.message);
+                    }
+                } catch (err) {
+                    alert('网络错误');
+                }
+            });
+        });
+        
+        // ===== STUDENT EDIT/DELETE =====
+        
+        // Edit student - fill modal with data
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('edit-student-btn')) {
+                const row = e.target.closest('tr');
+                const id = e.target.dataset.id;
+                const studentId = e.target.dataset.studentId;
+                const totalCredits = e.target.dataset.totalCredits;
+                const name = row.cells[0].textContent;
+                const gender = row.cells[1].textContent === '男' ? 'Male' : 'Female';
+                const age = row.cells[2].textContent;
+                const phone = row.cells[4].textContent;
+                const departmentName = row.cells[5].textContent;
+                
+                // Fill modal
+                document.getElementById('edit-student-id').value = id;
+                document.getElementById('edit-student-name').value = name;
+                document.getElementById('edit-student-age').value = age;
+                document.getElementById('edit-student-phone').value = phone;
+                document.getElementById('edit-student-id-field').value = studentId;
+                document.getElementById('edit-student-credits').value = totalCredits;
+                
+                // Set gender radio
+                if (gender === 'Male') {
+                    document.getElementById('edit-student-male').checked = true;
+                } else {
+                    document.getElementById('edit-student-female').checked = true;
+                }
+                
+                // Set department select
+                const deptSelect = document.getElementById('edit-student-department');
+                for (let i = 0; i < deptSelect.options.length; i++) {
+                    if (deptSelect.options[i].text === departmentName) {
+                        deptSelect.selectedIndex = i;
+                        break;
+                    }
+                }
+                
+                // Show modal
+                document.getElementById('edit-student-modal').style.display = 'flex';
+            }
+        });
+        
+        // Save edited student
+        document.getElementById('save-edit-student-btn').addEventListener('click', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('edit-student-id').value;
+            const name = document.getElementById('edit-student-name').value;
+            const gender = document.querySelector('input[name="edit-student-gender"]:checked').value;
+            const age = document.getElementById('edit-student-age').value;
+            const phone = document.getElementById('edit-student-phone').value;
+            const studentId = document.getElementById('edit-student-id-field').value;
+            const totalCredits = document.getElementById('edit-student-credits').value;
+            const department_id = document.getElementById('edit-student-department').value;
+            
+            try {
+                const res = await fetch('/update-student', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        id, 
+                        name, 
+                        gender, 
+                        age, 
+                        phone, 
+                        student_id: studentId, 
+                        total_credits: totalCredits, 
+                        department_id 
+                    })
+                });
+                const result = await res.json();
+                
+                if (result.success) {
+                    alert('学生更新成功！');
+                    
+                    // Update table row
+                    const row = document.querySelector(`.edit-student-btn[data-id="${id}"]`).closest('tr');
+                    row.cells[0].textContent = name;
+                    row.cells[1].textContent = gender === 'Male' ? '男' : '女';
+                    row.cells[2].textContent = age;
+                    row.cells[4].textContent = phone;
+                    row.cells[3].textContent = studentId;
+                    row.cells[5].textContent = document.getElementById('edit-student-department').options[document.getElementById('edit-student-department').selectedIndex].text;
+                    
+                    // Update button data attributes
+                    const editBtn = row.querySelector('.edit-student-btn');
+                    editBtn.dataset.studentId = studentId;
+                    editBtn.dataset.totalCredits = totalCredits;
+                    
+                    // Close modal
+                    closeModal('edit-student-modal');
+                } else {
+                    alert('更新失败: ' + result.message);
+                }
+            } catch (err) {
+                alert('网络错误: ' + err.message);
+            }
+        });
+        
+        // Delete student
+        document.querySelectorAll('.delete-student-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                if (!confirm('确定删除学生？')) return;
+                const id = btn.dataset.id;
+                try {
+                    const res = await fetch('/delete-student', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ id })
+                    });
+                    const result = await res.json();
+                    if (result.success) {
+                        alert('删除成功！');
+                        btn.closest('tr').remove();
+                    } else {
+                        alert('删除失败: ' + result.message);
+                    }
+                } catch (err) {
+                    alert('网络错误');
+                }
+            });
+        });
+        
+        // ===== TEACHER EDIT/DELETE =====
+        
+        // Edit teacher - fill modal with data
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('edit-teacher-btn')) {
+                const row = e.target.closest('tr');
+                const id = e.target.dataset.id;
+                const name = row.cells[0].textContent;
+                const gender = row.cells[1].textContent === '男' ? 'Male' : 'Female';
+                const age = row.cells[2].textContent;
+                const title = row.cells[3].textContent;
+                const departmentName = row.cells[4].textContent;
+                
+                // Fill modal
+                document.getElementById('edit-teacher-id').value = id;
+                document.getElementById('edit-teacher-name').value = name;
+                document.getElementById('edit-teacher-age').value = age;
+                document.getElementById('edit-teacher-title').value = title === '未设置' ? '' : title;
+                
+                // Set gender radio
+                if (gender === 'Male') {
+                    document.getElementById('edit-teacher-male').checked = true;
+                } else {
+                    document.getElementById('edit-teacher-female').checked = true;
+                }
+                
+                // Set department select
+                const deptSelect = document.getElementById('edit-teacher-department');
+                for (let i = 0; i < deptSelect.options.length; i++) {
+                    if (deptSelect.options[i].text === departmentName) {
+                        deptSelect.selectedIndex = i;
+                        break;
+                    }
+                }
+                
+                // Show modal
+                document.getElementById('edit-teacher-modal').style.display = 'flex';
+            }
+        });
+        
+        // Save edited teacher
+        document.getElementById('save-edit-teacher-btn').addEventListener('click', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('edit-teacher-id').value;
+            const name = document.getElementById('edit-teacher-name').value;
+            const gender = document.querySelector('input[name="edit-teacher-gender"]:checked').value;
+            const age = document.getElementById('edit-teacher-age').value;
+            const phone = document.getElementById('edit-teacher-phone').value;
+            const title = document.getElementById('edit-teacher-title').value;
+            const department_id = document.getElementById('edit-teacher-department').value;
+            
+            try {
+                const res = await fetch('/update-teacher', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id, name, gender, age, phone, title, department_id })
+                });
+                const result = await res.json();
+                
+                if (result.success) {
+                    alert('教师更新成功！');
+                    
+                    // Update table row
+                    const row = document.querySelector(`.edit-teacher-btn[data-id="${id}"]`).closest('tr');
+                    row.cells[0].textContent = name;
+                    row.cells[1].textContent = gender === 'Male' ? '男' : '女';
+                    row.cells[2].textContent = age;
+                    row.cells[3].textContent = title || '未设置';
+                    row.cells[4].textContent = document.getElementById('edit-teacher-department').options[document.getElementById('edit-teacher-department').selectedIndex].text;
+                    
+                    // Close modal
+                    closeModal('edit-teacher-modal');
+                } else {
+                    alert('更新失败: ' + result.message);
+                }
+            } catch (err) {
+                alert('网络错误: ' + err.message);
+            }
+        });
+        
+        // Delete teacher
+        document.querySelectorAll('.delete-teacher-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                if (!confirm('确定删除教师？')) return;
+                const id = btn.dataset.id;
+                try {
+                    const res = await fetch('/delete-teacher', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ id })
+                    });
+                    const result = await res.json();
+                    if (result.success) {
+                        alert('删除成功！');
+                        btn.closest('tr').remove();
+                    } else {
+                        alert('删除失败: ' + result.message);
+                    }
+                } catch (err) {
+                    alert('网络错误');
+                }
+            });
+        });
+        
+        // ===== ADD NEW ADMIN =====
+        
+        document.getElementById('save-admin-btn').addEventListener('click', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('admin-name').value;
+            const gender = document.querySelector('input[name="gender"]:checked').value;
+            const age = document.getElementById('admin-age').value;
+            const phone = document.getElementById('admin-phone').value;
+            
+            try {
+                const res = await fetch('/add-admin', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, gender, age, phone })
+                });
+                
+                if (res.redirected) {
+                    alert('管理员保存成功！');
+                    location.reload();
+                } else {
+                    const result = await res.json();
+                    alert('保存失败: ' + (result.message || '未知错误'));
+                }
+            } catch (err) {
+                alert('网络错误: ' + err.message);
+            }
+        });
+        
+        // ===== ADD NEW STUDENT =====
+        
+        document.getElementById('save-student-btn').addEventListener('click', async (e) => {
+            e.preventDefault();
+            const data = {
+                name: document.getElementById('student-name').value,
+                gender: document.querySelector('input[name="gender"]:checked').value,
+                age: document.getElementById('student-age').value,
+                phone: document.getElementById('student-phone').value,
+                student_id: document.getElementById('student-id').value,
+                department_id: document.getElementById('student-department').value
+            };
+            try {
+                const res = await fetch('/add-student', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                if (res.redirected) {
+                    alert('学生添加成功！');
+                    location.reload();
+                } else {
+                    const err = await res.json();
+                    alert('添加失败: ' + err.message);
+                }
+            } catch (err) {
+                alert('网络错误');
+            }
+        });
+        
+        // ===== ADD NEW TEACHER =====
+        
+        document.getElementById('save-teacher-btn').addEventListener('click', async (e) => {
+            e.preventDefault();
+            const data = {
+                name: document.getElementById('teacher-name').value,
+                gender: document.querySelector('input[name="gender"]:checked').value,
+                age: document.getElementById('teacher-age').value,
+                phone: document.getElementById('teacher-phone').value,
+                username: document.getElementById('teacher-username').value,
+                title: document.getElementById('teacher-title').value,
+                department_id: document.getElementById('teacher-department').value
+            };
+            try {
+                const res = await fetch('/add-teacher', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                if (res.redirected) {
+                    alert('教师添加成功！');
+                    location.reload();
+                } else {
+                    const err = await res.json();
+                    alert('添加失败: ' + err.message);
+                }
+            } catch (err) {
+                alert('网络错误');
+            }
+        });
+        
+        // Auto-hide notifications
+        document.querySelectorAll('.notification').forEach(n => {
+            if (n.style.display === 'block') {
+                setTimeout(() => n.style.display = 'none', 3000);
+            }
+        });
+    </script>
+</body>
+</html>

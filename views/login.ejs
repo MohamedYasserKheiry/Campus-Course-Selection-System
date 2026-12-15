@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生选课管理系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <style>
+        /* Keep your existing CSS */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background: url('https://images.unsplash.com/photo-1504384308090-c894fdcc538d?ixlib=rb-4.0.3') no-repeat center center fixed;
+            background-size: cover;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .login-container {
+            width: 400px;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 10px;
+            padding: 30px;
+            color: white;
+            backdrop-filter: blur(5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+        }
+        
+        .login-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .login-header h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+        
+        .login-form .form-group {
+            margin-bottom: 20px;
+            position: relative;
+        }
+        
+        .login-form .form-group i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #aaa;
+        }
+        
+        .login-form .form-group input {
+            width: 100%;
+            padding: 12px 12px 12px 40px;
+            border: none;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 14px;
+        }
+        
+        .login-form .form-group input::placeholder {
+            color: #aaa;
+        }
+        
+        .login-form .form-group input:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.15);
+        }
+        
+        .role-select {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .role-select label {
+            margin-right: 10px;
+            font-size: 14px;
+        }
+        
+        .captcha-group {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .captcha-input {
+            flex: 1;
+            margin-right: 10px;
+        }
+        
+        .captcha-img {
+            width: 100px;
+            height: 35px;
+            background: #444;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #f00;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 5px;
+            background: #1a73e8;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .btn:hover {
+            background: #0d62d0;
+        }
+        
+        .register-link {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+        
+        .register-link a {
+            color: #1a73e8;
+            text-decoration: none;
+        }
+        
+        .register-link a:hover {
+            text-decoration: underline;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #aaa;
+            font-size: 12px;
+        }
+        
+        .error-message {
+            color: #ff6b6b;
+            background: #ffe6e6;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-header">
+            <h1>欢迎登录学生选课管理系统</h1>
+        </div>
+        
+        <% if (error) { %>
+        <div class="error-message"><%= error %></div>
+        <% } %>
+        
+        <form class="login-form" action="/login" method="POST">
+            <div class="form-group">
+                <i class="fas fa-user"></i>
+                <input type="text" name="username" placeholder="用户名" required>
+            </div>
+            
+            <div class="form-group">
+                <i class="fas fa-lock"></i>
+                <input type="password" name="password" placeholder="密码" required>
+            </div>
+            
+            <div class="role-select">
+                <label>请选择角色:</label>
+                <select name="role" style="background: rgba(255,255,255,0.1); border: none; color: white; padding: 5px; border-radius: 3px;">
+                    <option value="admin">管理员</option>
+                    <option value="teacher">教师</option>
+                    <option value="student">学生</option>
+                </select>
+            </div>
+            
+            <div class="captcha-group">
+                <div class="captcha-input form-group">
+                    <i class="fas fa-image"></i>
+                    <input type="text" name="captcha" placeholder="请输入图形验证码" required>
+                </div>
+                <div class="captcha-img" id="captcha-img">Y7GQ</div>
+            </div>
+            
+            <button type="submit" class="btn">登录</button>
+        </form>
+        
+        <div class="register-link">
+            未注册？<a href="#">点击这里</a>
+        </div>
+        
+        <div class="footer">
+            <p>© 2023 学生选课管理系统 | 版权所有</p>
+        </div>
+    </div>
+    
+    <script>
+        // Generate a random CAPTCHA
+        function generateCaptcha() {
+            const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            let captcha = '';
+            for (let i = 0; i < 4; i++) {
+                captcha += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            document.getElementById('captcha-img').innerText = captcha;
+            return captcha;
+        }
+        
+        // Validate login form
+        document.querySelector('.login-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const username = document.querySelector('input[name="username"]').value;
+            const password = document.querySelector('input[name="password"]').value;
+            const role = document.querySelector('select[name="role"]').value;
+            const captcha = document.querySelector('input[name="captcha"]').value;
+            const captchaText = document.getElementById('captcha-img').innerText;
+            
+            if (captcha.toUpperCase() !== captchaText) {
+                alert('验证码错误，请重新输入');
+                generateCaptcha();
+                return;
+            }
+            
+            if (username && password) {
+                // Form will submit normally
+                this.submit();
+            } else {
+                alert('请输入用户名和密码');
+            }
+        });
+        
+        // Generate CAPTCHA on page load
+        window.onload = generateCaptcha;
+        
+        // Refresh CAPTCHA on click
+        document.getElementById('captcha-img').addEventListener('click', generateCaptcha);
+    </script>
+</body>
+</html>
